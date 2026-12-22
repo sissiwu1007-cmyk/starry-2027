@@ -1,0 +1,33 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#040e27"><title>有一份星光，想送给你</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ffedc6;background:radial-gradient(ellipse at center,#123769,#050e26 70%);font-family:"Songti SC",serif;min-height:100vh;min-height:100dvh;display:grid;place-items:center;text-align:center}
+main{width:min(90vw,400px);padding:2em 1em}h1{font-weight:400;font-size:23px;letter-spacing:3px;margin:0 0 1.2em}
+p{font:15px/1.9 sans-serif;color:#eef4fc;letter-spacing:1px}em{position:relative;display:block;font:52px/1 Georgia;margin-bottom:26px;text-shadow:0 0 22px #ffcf6577;animation:a 1.8s infinite alternate}
+@keyframes a{to{opacity:.55;transform:scale(.86)}}input,button{border:1px solid #f3dc9e85;outline-offset:3px;padding:13px 15px;background:#122144;color:#fff;font-size:16px;width:100%;border-radius:9px}button{background:#ffe5b1;cursor:pointer;color:#132240;border-radius:30px;margin-top:16px}small{letter-spacing:3px;display:block;font:italic 16px Georgia;color:#ffc785;margiN-top:40px}
+</style></head><body><main><em>✦</em><h1>有一份星光，想送给你</h1><p id="msg">正在打开时间胶囊…</p>
+<form hidden><input type="password" required id="secret" placeholder="粘贴完整链接或开启码" aria-label="链接或开启码" autocomplete="off" autocapitalize="none" spellcheck="false"><button>开启礼物</button></form>
+<small>Time Capsule</small></main>
+<script>
+const msg=document.querySelector('#msg'),form=document.querySelector('form'),secret=document.querySelector('#secret');
+const readKey=s=>s.trim().split('#').pop().match(/^[0-9a-fA-F]{64}/)?.[0];
+let busy=false;
+async function go(value){
+ if(busy)return;
+ let code=readKey(value);
+ if(!code){form.hidden=false;msg.textContent='请粘贴含 # 后全部字符的完整链接，或输入单独收到的开启码。';return}
+ if(!window.crypto?.subtle){msg.textContent='请用 Safari 或 Chrome 打开完整链接。';return}
+ busy=true;form.hidden=true;msg.textContent='正在点亮星空…';
+ try{
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(code.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt'])
+ const payload=await fetch('./letter.bin',{referrerPolicy:'no-referrer'});
+ if(!payload.ok)throw Error();
+ const bytes=new Uint8Array(await payload.arrayBuffer())
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},key,bytes.slice(12))
+ const doc=new TextDecoder().decode(plain)
+ if(!doc.startsWith('<!DOCTYPE html>'))throw Error()
+ document.open();document.write(doc);document.close()
+ }catch(e){msg.textContent='暂时没能打开。请检查网络和链接是否完整，再试一次。';form.hidden=false;busy=false}
+}
+form.onsubmit=e=>{e.preventDefault();go(secret.value)};go(location.hash)
+</script></body></html>
